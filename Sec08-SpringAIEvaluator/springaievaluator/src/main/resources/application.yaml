@@ -8,4 +8,11 @@ spring:
         chat:
           options:
             model: gemini-3.5-flash
-
+logging:
+    level:
+      root: INFO
+      org.springframework:
+        ai:
+          chat:
+            client:
+              advisor: DEBUG
