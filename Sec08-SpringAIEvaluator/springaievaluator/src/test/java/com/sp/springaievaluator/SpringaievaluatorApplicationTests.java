@@ -13,6 +13,7 @@ import org.springframework.ai.evaluation.EvaluationResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.io.Resource;
 import org.springframework.test.context.TestPropertySource;
 
 import java.io.IOException;
@@ -37,10 +38,14 @@ class SpringaievaluatorApplicationTests {
 
 	private ChatClient chatClient;
 	private RelevancyEvaluator relevancyEvaluator;
+    private FactCheckingEvaluator factCheckingEvaluator;
 
 	// Minimum acceptable relevancy score
 	@Value("${test.relevancy.min-score:0.7}")
 	private float minRelevancyScore;
+
+    @Value("classpath:/promptTemplates/factcheck.st")
+    private Resource factcheckTemplate;
 
 	@BeforeEach
 	void setup() throws IOException {
@@ -48,6 +53,9 @@ class SpringaievaluatorApplicationTests {
 				ChatClient.builder(chatModel).defaultAdvisors(new SimpleLoggerAdvisor());
 		this.chatClient = chatClientBuilder.build();
 		this.relevancyEvaluator = new RelevancyEvaluator(chatClientBuilder);
+        this.factCheckingEvaluator = FactCheckingEvaluator.builder(chatClientBuilder)
+                .evaluationPrompt(factcheckTemplate.getContentAsString(Charset.defaultCharset()))
+                .build();
 	}
 
 	@Test
@@ -62,6 +70,7 @@ class SpringaievaluatorApplicationTests {
 		);
 		// When
 		String aiResponse = chatController.chat(question);
+        //EvaluationRequest evaluationRequest = new EvaluationRequest(question, aiResponse); //Its not working, to correctly evaluate its need context.
 		EvaluationRequest evaluationRequest = new EvaluationRequest(question, context, aiResponse);
 		EvaluationResponse response = relevancyEvaluator.evaluate(evaluationRequest);
 
@@ -86,4 +95,33 @@ class SpringaievaluatorApplicationTests {
 						.isGreaterThan(minRelevancyScore));
 
 	}
+
+    @Test
+    @DisplayName("Should return factcheck response for basic gravitational question")
+    @Timeout(value = 60)
+    void evaluateFactAccuracyChatControllerRelevancy() {
+        // Given
+        String question = "Who discover about the gravitational Force ?";
+
+//        List<Document> context = List.of(
+//                new Document("New Delhi is the capital of India.")
+//        );
+        // When
+        String aiResponse = chatController.chat(question);
+        //EvaluationRequest evaluationRequest = new EvaluationRequest(question, aiResponse); //Its not working, to correctly evaluate its need context.
+        EvaluationRequest evaluationRequest = new EvaluationRequest(question, aiResponse);
+        EvaluationResponse response = factCheckingEvaluator.evaluate(evaluationRequest);
+
+        Assertions.assertAll(() -> assertThat(aiResponse).isNotBlank(),
+                () -> assertThat(response.isPass())
+                        .withFailMessage("""
+                                ========================================
+                                The response was not considered factually accurate. 
+                                Question: "%s"
+                                Response: "%s"
+                                ========================================
+                                """, question, aiResponse)
+                        .isTrue());
+
+    }
 }
