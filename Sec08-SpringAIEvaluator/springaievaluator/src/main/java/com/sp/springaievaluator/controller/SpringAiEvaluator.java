@@ -31,7 +31,7 @@ public class SpringAiEvaluator {
     }
 
     @GetMapping("/prompt-stuff")
-    public String promptSuffing(@RequestParam("message") String message) {
+    public String promptStuffing(@RequestParam("message") String message) {
         return chatClient.prompt()
                 .system(hrPlicyTemplate)
                 .user(message)

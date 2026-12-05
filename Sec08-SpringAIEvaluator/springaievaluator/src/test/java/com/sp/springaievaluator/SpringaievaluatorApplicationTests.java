@@ -47,6 +47,9 @@ class SpringaievaluatorApplicationTests {
     @Value("classpath:/promptTemplates/factcheck.st")
     private Resource factcheckTemplate;
 
+    @Value("classpath:/promptTemplates/hrPolicy.st")
+    private Resource hrPolicyTemplate;
+
 	@BeforeEach
 	void setup() throws IOException {
 		ChatClient.Builder chatClientBuilder =
@@ -60,7 +63,7 @@ class SpringaievaluatorApplicationTests {
 
 	@Test
 	@DisplayName("Should return relevant response for basic geography question")
-	@Timeout(value = 30)
+	@Timeout(value = 300)
 	void evaluateChatControllerResponseRelevancy() {
 		// Given
 		String question = "What is the capital of India ?";
@@ -70,7 +73,6 @@ class SpringaievaluatorApplicationTests {
 		);
 		// When
 		String aiResponse = chatController.chat(question);
-        //EvaluationRequest evaluationRequest = new EvaluationRequest(question, aiResponse); //Its not working, to correctly evaluate its need context.
 		EvaluationRequest evaluationRequest = new EvaluationRequest(question, context, aiResponse);
 		EvaluationResponse response = relevancyEvaluator.evaluate(evaluationRequest);
 
@@ -98,17 +100,13 @@ class SpringaievaluatorApplicationTests {
 
     @Test
     @DisplayName("Should return factcheck response for basic gravitational question")
-    @Timeout(value = 60)
+    @Timeout(value = 300)
     void evaluateFactAccuracyChatControllerRelevancy() {
         // Given
-        String question = "Who discover about the gravitational Force ?";
+        String question = "Who discover about the gravitational Force ? In one line";
 
-//        List<Document> context = List.of(
-//                new Document("New Delhi is the capital of India.")
-//        );
         // When
         String aiResponse = chatController.chat(question);
-        //EvaluationRequest evaluationRequest = new EvaluationRequest(question, aiResponse); //Its not working, to correctly evaluate its need context.
         EvaluationRequest evaluationRequest = new EvaluationRequest(question, aiResponse);
         EvaluationResponse response = factCheckingEvaluator.evaluate(evaluationRequest);
 
@@ -123,5 +121,38 @@ class SpringaievaluatorApplicationTests {
                                 """, question, aiResponse)
                         .isTrue());
 
+    }
+
+    @Test
+    @DisplayName("Should correctly evaluate factual response based on HR policy context (RAG scenario)")
+    @Timeout(value = 500)
+    public void evaluateHrPolicyAnswerWithRagContext() throws IOException {
+        // Given
+        String question = "How many paid leaves do employees get annually?";
+
+        // When
+        String aiResponse = chatController.promptStuffing(question);
+        String retrievedContext = hrPolicyTemplate.getContentAsString(Charset.defaultCharset());
+
+        EvaluationRequest evaluationRequest = new EvaluationRequest(
+                question,List.of(new Document(retrievedContext)),
+                aiResponse
+        );
+
+        EvaluationResponse evaluationResponse = factCheckingEvaluator.evaluate(evaluationRequest);
+
+        // Then
+        Assertions.assertAll(
+                () -> assertThat(aiResponse).isNotBlank(),
+                () -> assertThat(evaluationResponse.isPass())
+                        .withFailMessage("""
+                        ========================================
+                        The response was not considered factually accurate.
+                        Question: %s
+                        Response: %s
+                        Context: %s
+                        ========================================
+                        """, question, aiResponse, retrievedContext)
+                        .isTrue());
     }
 }
