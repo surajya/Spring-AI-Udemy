@@ -1,0 +1,18 @@
+spring:
+  application:
+    name: springaievaluator
+  ai:
+    google:
+      genai:
+        api-key: ${GOOGLE_GENAI_API_KEY}
+        chat:
+          options:
+            model: gemini-3.5-flash
+logging:
+    level:
+      root: INFO
+      org.springframework:
+        ai:
+          chat:
+            client:
+              advisor: DEBUG
