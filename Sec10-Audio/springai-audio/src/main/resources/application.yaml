@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: springai-audio
+  ai:
+    google:
+      genai:
+        api-key: ${GOOGLE_GENAI_API_KEY}
+        tts:
+            model: gemini-3.8-flash-tts
+            #voice-name: Kore
+        transcription:
+          api-key: ${GOOGLE_GENAI_API_KEY}
+          model: gemini-3.5-transcribe
