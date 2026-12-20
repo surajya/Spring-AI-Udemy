@@ -15,7 +15,8 @@ public class TranscriptionController {
 
     private final GoogleGenAiTranscriptionModel transcriptionModel;
 
-    @Value("classpath:springai-audio.mp3")
+    //@Value("classpath:springai-audio.mp3")
+    @Value("classpath:russian-lang.ogg")
     private Resource audioFile;
 
     TranscriptionController(GoogleGenAiTranscriptionModel transcriptionModel) {

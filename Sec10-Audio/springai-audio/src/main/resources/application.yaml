@@ -5,9 +5,14 @@ spring:
     google:
       genai:
         api-key: ${GOOGLE_GENAI_API_KEY}
+        chat:
+          options:
+            model: gemini-3.5-flash
         tts:
             model: gemini-3.8-flash-tts
             #voice-name: Kore
+        image:
+            model: gemini-3.1-flash-image
         transcription:
           api-key: ${GOOGLE_GENAI_API_KEY}
           model: gemini-3.5-transcribe
