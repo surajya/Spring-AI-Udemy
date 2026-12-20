@@ -47,5 +47,5 @@ services:
 volumes:
   grafana-storage:
 networks:
-  spring-ai:
+  sprin  g-ai:
     driver: bridge
